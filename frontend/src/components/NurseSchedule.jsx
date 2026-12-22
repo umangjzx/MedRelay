@@ -24,7 +24,6 @@ function todayStr() { return new Date().toISOString().slice(0, 10); }
 function StaffStatusManager({ onUpdate }) {
   const { authFetch } = useAuth();
   const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -37,6 +36,8 @@ function StaffStatusManager({ onUpdate }) {
     } catch (err) { console.error(err); }
   }, [authFetch]);
 
+  // Fetch on mount: setState runs after the awaited request, not synchronously in the effect.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { load(); }, [load]);
 
   const toggleStatus = async (user) => {
@@ -858,16 +859,14 @@ function StaffingInsightPanel({ scheduleId }) {
 function StatsOverview() {
   const { authFetch } = useAuth();
   const [stats, setStats] = useState(null);
-  const [loading, setLoading] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     (async () => {
-      setLoading(true);
       try {
         const r = await authFetch(`${API}/scheduling/stats`);
         if (r.ok) setStats(await r.json());
-      } finally { setLoading(false); }
+      } catch (err) { console.error(err); }
     })();
   }, [authFetch, refreshKey]);
 

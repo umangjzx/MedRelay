@@ -7,7 +7,7 @@
  * Shows a blinking cursor, word count, and auto-scrolls as text arrives.
  * Includes AI Copilot side panel for real-time insights.
  */
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 const INSIGHT_TRIGGERS = [
   { regex: /bp|blood pressure/i, message: "Monitoring Vitals...", type: "info" },
@@ -22,40 +22,40 @@ const INSIGHT_TRIGGERS = [
 export default function LiveTranscript({ transcript }) {
   const bottomRef = useRef(null);
   const [insights, setInsights] = useState([]);
-  const [lastProcessedLength, setLastProcessedLength] = useState(0);
+  const lastProcessedLength = useRef(0);
 
   // Auto-scroll to bottom as new text arrives
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [transcript]);
 
-  // Simulate AI Insights based on keywords
-  useEffect(() => {
-    if (!transcript) return;
-    const newText = transcript.slice(lastProcessedLength);
-    if (newText.length > 3) {
-       INSIGHT_TRIGGERS.forEach(trigger => {
-          if (trigger.regex.test(newText)) {
-             addInsight(trigger.message, trigger.type);
-          }
-       });
-       setLastProcessedLength(transcript.length);
-    }
-  }, [transcript]);
-
-  const addInsight = (msg, type) => {
+  const addInsight = useCallback((msg, type) => {
     const id = Date.now() + Math.random();
     setInsights(prev => {
         const similar = prev.find(p => p.msg === msg);
         if (similar) return prev;
         return [...prev.slice(-4), { id, msg, type }];
     });
-    
+
     // Auto remove after 5s
     setTimeout(() => {
        setInsights(prev => prev.filter(i => i.id !== id));
     }, 5000);
-  };
+  }, []);
+
+  // Simulate AI Insights based on keywords
+  useEffect(() => {
+    if (!transcript) return;
+    const newText = transcript.slice(lastProcessedLength.current);
+    if (newText.length > 3) {
+       INSIGHT_TRIGGERS.forEach(trigger => {
+          if (trigger.regex.test(newText)) {
+             addInsight(trigger.message, trigger.type);
+          }
+       });
+       lastProcessedLength.current = transcript.length;
+    }
+  }, [transcript, addInsight]);
 
   const wordCount = transcript ? transcript.trim().split(/\s+/).filter(Boolean).length : 0;
 

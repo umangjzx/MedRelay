@@ -1,5 +1,5 @@
 // frontend/src/components/CMIOBriefing.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 
 /**
@@ -13,11 +13,7 @@ export default function CMIOBriefing() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  useEffect(() => {
-    loadBriefing();
-  }, []);
-
-  const loadBriefing = async () => {
+  const loadBriefing = useCallback(async () => {
     setLoading(true);
     try {
       const API = `http://${window.location.hostname}:8000`;
@@ -31,7 +27,11 @@ export default function CMIOBriefing() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [authFetch]);
+
+  useEffect(() => {
+    loadBriefing();
+  }, [loadBriefing]);
 
   if (loading) return <div className="animate-pulse h-32 bg-slate-800/50 rounded-xl mb-6"></div>;
   if (error || !briefing) return null; // Hide if no data
